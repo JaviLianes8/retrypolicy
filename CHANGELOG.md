@@ -8,4 +8,6 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.1.0]
 
-- First release.
+- `Retry` policy with attempts, delay, geometric backoff and an optional `max_delay` cap.
+- `retry` decorator and `call` helper, both with an injectable sleep.
+- `RetryError`, chaining the last failure as its cause.
