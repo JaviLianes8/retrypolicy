@@ -48,8 +48,32 @@ CONSUMER = textwrap.dedent(
     except TypeError:
         refused = True
 
+    class Pinger:
+        tries = 0
+
+        async def __call__(self) -> str:
+            Pinger.tries += 1
+            if Pinger.tries < 2:
+                raise ConnectionError("reset")
+            return "pong"
+
+    pong = asyncio.run(retry(RetryPolicy(delay=0.0))(Pinger())())
+    bugs = []
+
+    @retry(RetryPolicy(delay=0.0))
+    def buggy() -> None:
+        bugs.append(1)
+        raise TypeError("bug")
+
+    try:
+        buggy()
+    except TypeError:
+        pass
+
     package = pathlib.Path(retrypolicy.__file__).parent
     print(json.dumps({
+        "pong": [pong, Pinger.tries],
+        "bug_calls": len(bugs),
         "result": flaky(21),
         "calls": len(calls),
         "gave_up": gave_up,
@@ -107,6 +131,7 @@ def test_the_installed_wheel_works_for_an_outside_consumer(
     assert report["gave_up"] == [2, "attempts", "TimeoutError"]
     assert report["pickled"] and report["refused"] and report["coroutine"]
     assert report["version"] == report["metadata"] == "1.0.0"
+    assert report["pong"] == ["pong", 2] and report["bug_calls"] == 1
     assert all("extra == " in req for req in report["requires"] or [])  # no runtime deps
     assert report["py_typed"]
     assert "site-packages" in report["location"]
@@ -120,10 +145,12 @@ def test_the_wheel_holds_only_the_package_and_its_licence(environment: tuple[Pat
         "retrypolicy/__init__.py",
         "retrypolicy/_errors.py",
         "retrypolicy/_event.py",
+        "retrypolicy/_match.py",
         "retrypolicy/_policy.py",
         "retrypolicy/_retry.py",
         "retrypolicy/_run.py",
         "retrypolicy/_validate.py",
+        "retrypolicy/_wrap.py",
         "retrypolicy/py.typed",
     ]
     others = {n for n in names if not n.startswith("retrypolicy/")}

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import math
 import random
+import time
 from collections.abc import Callable
 
-from ._errors import Reason, RetryError
+from ._errors import Reason, RetryError, type_name
 from ._event import RetryEvent
 from ._policy import RetryPolicy
 
@@ -16,11 +18,12 @@ class Run:
     __slots__ = ("_clock", "_policy", "_start", "_waits", "attempt", "final")
 
     def __init__(
-        self, policy: RetryPolicy, clock: Callable[[], float], rng: random.Random | None
+        self, policy: RetryPolicy, clock: Callable[[], float] | None, rng: random.Random | None
     ) -> None:
         self._policy = policy
-        self._clock = clock
-        self._start = clock()
+        # Looked up for each call, so tools that patch time.monotonic still work.
+        self._clock = time.monotonic if clock is None else clock
+        self._start = self._now()
         self._waits = policy.waits(rng)
         self.attempt = 0
         self.final: RetryError | None = None
@@ -39,11 +42,26 @@ class Run:
         if wait is None:
             self._give_up("attempts", error)
             return None
-        elapsed = self._clock() - self._start
+        # A clock that went backwards counts as no time elapsed.
+        elapsed = max(0.0, self._now() - self._start)
         if policy.timeout is not None and elapsed + wait >= policy.timeout:
             self._give_up("timeout", error)
             return None
         return RetryEvent(self.attempt, error, wait, elapsed)
+
+    def _now(self) -> float:
+        # A NaN reading would make every budget comparison false and the timeout
+        # silently unreachable, so a broken clock ends the call instead.
+        value = self._clock()
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"clock must return a number of seconds, got {type_name(value)}")
+        try:
+            seconds = float(value)
+        except OverflowError:
+            seconds = math.inf
+        if not math.isfinite(seconds):
+            raise ValueError("clock must return a finite number of seconds")
+        return seconds
 
     def _give_up(self, reason: Reason, error: Exception) -> None:
         if not self._policy.reraise:

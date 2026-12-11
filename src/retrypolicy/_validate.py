@@ -6,9 +6,15 @@ import math
 
 from ._errors import type_name
 
+# The longest single wait accepted. time.sleep refuses more than 2**32 - 1 milliseconds
+# (about 49.7 days) on Windows before Python 3.11, so a wait must stay well below that.
+MAX_WAIT = 1_000_000.0
 
-def number(name: str, value: object, *, low: float, allow_low: bool = True) -> float:
-    """Return ``value`` as a float if it is a finite real number at or above ``low``."""
+
+def number(
+    name: str, value: object, *, low: float, allow_low: bool = True, high: float = math.inf
+) -> float:
+    """Return ``value`` as a float if it is a finite real number from ``low`` to ``high``."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TypeError(f"{name} must be a number, got {type_name(value)}")
     try:
@@ -20,6 +26,8 @@ def number(name: str, value: object, *, low: float, allow_low: bool = True) -> f
     if result < low or (result == low and not allow_low):
         relation = ">=" if allow_low else ">"
         raise ValueError(f"{name} must be {relation} {low:g}")
+    if result > high:
+        raise ValueError(f"{name} must be <= {high:.15g}")
     return result
 
 

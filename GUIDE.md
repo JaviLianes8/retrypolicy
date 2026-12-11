@@ -1,7 +1,8 @@
 # retrypolicy guide
 
 Everything the library promises, with the exact rules. Every `pycon` and `python`
-block here runs as a test.
+block here runs as a test. Coming from tenacity, backoff or stamina? See
+[MIGRATING.md](https://github.com/JaviLianes8/retrypolicy/blob/main/MIGRATING.md).
 
 ## The policy
 
@@ -22,7 +23,7 @@ shared between threads and tasks. Derive variants with `dataclasses.replace`:
 | Field | Accepts | Otherwise |
 |---|---|---|
 | `attempts` | an `int` `>= 1` (not `bool`) | `TypeError` / `ValueError` |
-| `delay`, `max_delay` | a finite number `>= 0` | `TypeError` / `ValueError` |
+| `delay`, `max_delay` | a number from `0` to `1_000_000` (seconds) | `TypeError` / `ValueError` |
 | `backoff` | a finite number `>= 1` | `TypeError` / `ValueError` |
 | `jitter` | a finite number from `0` to `1` | `TypeError` / `ValueError` |
 | `timeout` | `None` or a finite number `> 0` | `TypeError` / `ValueError` |
@@ -30,8 +31,9 @@ shared between threads and tasks. Derive variants with `dataclasses.replace`:
 | `retry_if` | `None` or a callable taking the error | `TypeError` |
 | `reraise` | a `bool` | `TypeError` |
 
-Numbers are stored as `float` and `exceptions` as a tuple. Error messages name the
-field and the offending type, never the value's text.
+Numbers are stored as `float`, `exceptions` as a tuple (and typed as one). The bound
+on waits is what `time.sleep` accepts on every platform. Error messages name the field
+and the offending type, never the value's text.
 
 ## Waits
 
@@ -44,16 +46,15 @@ has `N - 1` waits:
 >>> from retrypolicy import RetryPolicy
 >>> list(RetryPolicy(attempts=6, delay=0.5, backoff=2.0, max_delay=4.0).waits())
 [0.5, 1.0, 2.0, 4.0, 4.0]
->>> list(RetryPolicy(attempts=4, delay=1.0, backoff=1.0).waits())
-[1.0, 1.0, 1.0]
 
 ```
 
 `jitter` spreads clients that failed together so they do not retry in step. With
-`jitter=j` a capped wait `w` becomes `w - w * j * r`, with `r` from `random()`, which
-is uniform over `(w * (1 - j), w]`. `jitter=1.0` is the "Full Jitter" of the AWS
-Architecture Blog (the cap is applied first, as there). Pass a seeded
-`random.Random` to reproduce a run:
+`jitter=j` a capped wait `w` becomes `w - w * j * r`, `r` from `random()`: a uniform
+draw between `w * (1 - j)` and `w`, both ends included (the lower one by rounding; a
+tiny `w` under full jitter can round to `0.0`). A `random.Random` subclass returning
+a value outside `[0, 1)` gets the wait clamped to `[0, w]` (`w` for NaN). `jitter=1.0`
+is the AWS Architecture Blog's "Full Jitter", cap first. Seed it to reproduce a run:
 
 ```pycon
 >>> import random
@@ -61,7 +62,7 @@ Architecture Blog (the cap is applied first, as there). Pass a seeded
 >>> policy = RetryPolicy(attempts=4, delay=1.0, jitter=1.0)
 >>> list(policy.waits(random.Random(3))) == list(policy.waits(random.Random(3)))
 True
->>> all(0.0 < w <= cap for w, cap in zip(policy.waits(), [1.0, 2.0, 4.0]))
+>>> all(0.0 <= w <= cap for w, cap in zip(policy.waits(), [1.0, 2.0, 4.0]))
 True
 
 ```
@@ -69,11 +70,11 @@ True
 ## The time budget
 
 `timeout` is counted from the start of the first call, with the decorator's `clock`
-(`time.monotonic` by default), and includes the time spent inside the calls. After a
-retryable failure the policy gives up, with `reason == "timeout"`, when the elapsed
-time plus the next wait reaches the budget. So no retry ever starts at or past the
-deadline, but a call that has started is never interrupted: put a timeout on the
-operation itself (a socket timeout, `asyncio.timeout`) to bound a single call.
+(`time.monotonic`, looked up at each call, by default), and includes the time spent
+inside the calls. After a retryable failure the policy gives up, with `reason ==
+"timeout"`, when the elapsed time plus the next wait reaches the budget. So no retry
+ever starts at or past the deadline, but a call that has started is never interrupted:
+put a timeout on the operation itself (a socket timeout, `asyncio.timeout`) for that.
 
 ```pycon
 >>> from retrypolicy import RetryError, RetryPolicy, retry
@@ -95,12 +96,23 @@ operation itself (a socket timeout, `asyncio.timeout`) to bound a single call.
 The calls end at 0.5, 2.0, 4.5 and 9.0 seconds; a fourth wait of 8 seconds would end
 at 17, past 10, so the policy stops. This is tenacity's `stop_before_delay` rule. The
 `backoff` package instead shortens the last wait to the time left and tries once more.
+A reading earlier than the start (a clock that went backwards) counts as no time
+elapsed. A reading that is NaN or infinite raises `ValueError`, and one that is not a
+number `TypeError`, from the call: a broken clock never switches the budget off.
 
 ## What is retried
 
 An error is retried when it is an instance of `exceptions` and `retry_if` (if set)
 returns true for it. Everything else propagates at once, unchanged, with its own
-traceback: a bug in your code is not hidden behind retries.
+traceback.
+
+Errors that mean the code is wrong, or the process is in trouble, are never retried
+unless named: `TypeError`, `AttributeError`, `NameError`, `AssertionError`,
+`ImportError`, `SyntaxError`, `NotImplementedError`, `RecursionError` and `MemoryError`
+(and their subclasses). The default `exceptions=(Exception,)`, or any other class
+broader than one of them such as `RuntimeError`, does not cover them, so a bug fails on
+the first attempt and a decorated recursion that overflows does not multiply its calls.
+To retry one, name it (or a subclass) in `exceptions`:
 
 ```pycon
 >>> from retrypolicy import RetryPolicy
@@ -112,6 +124,10 @@ traceback: a bug in your code is not hidden behind retries.
 (True, False)
 >>> transient.is_retryable(KeyboardInterrupt())
 False
+>>> RetryPolicy().is_retryable(AttributeError()), RetryPolicy().is_retryable(ValueError())
+(False, True)
+>>> RetryPolicy(exceptions=(OSError, ImportError)).is_retryable(ModuleNotFoundError())
+True
 
 ```
 
@@ -125,13 +141,13 @@ them alone. retrypolicy never catches them, and refuses them in `exceptions` wit
 When attempts run out (`reason == "attempts"`) or the budget would be crossed
 (`reason == "timeout"`), the decorator raises `RetryError(attempts, reason, last)`
 from the last failure. Its message names the count, the reason and the type of the
-last error, never the error's text (which may hold a URL with a token). It pickles.
-With `reraise=True` the last failure itself is raised instead, which suits callers
-that already catch the original type.
+last error, never the error's text (which may hold a URL with a token). It pickles
+with its `__notes__` and added attributes; built by hand it needs `attempts >= 1` and
+`reason` `"attempts"` or `"timeout"`. `reraise=True` raises the last failure instead.
 
 ## Hooks and testing
 
-`retry(policy, *, on_retry=None, sleep=None, clock=time.monotonic, rng=None)`.
+`retry(policy, *, on_retry=None, sleep=None, clock=None, rng=None)`.
 `on_retry` receives a `RetryEvent` (`attempt`, `error`, `wait`, `elapsed`) before
 each wait, which is the place to log:
 
@@ -141,25 +157,18 @@ import logging
 from retrypolicy import RetryEvent, RetryPolicy, retry
 
 log = logging.getLogger("payments")
-
-
-def warn(event: RetryEvent) -> None:
-    log.warning(
-        "attempt %d failed with %s, retrying in %.2fs",
-        event.attempt,
-        type(event.error).__name__,
-        event.wait,
-    )
-
-
 slept: list[float] = []
 failures = iter([ConnectionError(), None])
 
 
+def warn(event: RetryEvent) -> None:
+    name = type(event.error).__name__
+    log.warning("attempt %d failed with %s, retrying in %.2fs", event.attempt, name, event.wait)
+
+
 @retry(RetryPolicy(delay=0.5), on_retry=warn, sleep=slept.append)
 def charge() -> str:
-    error = next(failures)
-    if error is not None:
+    if (error := next(failures)) is not None:
         raise error
     return "charged"
 
@@ -168,10 +177,9 @@ assert charge() == "charged" and slept == [0.5]
 ```
 
 Replace `sleep` and `clock` in tests and nothing waits for real. In an `async def`
-function the default wait is `asyncio.sleep`; a replacement `sleep` or `on_retry` may
-be plain or return an awaitable, which is then awaited. In a plain function a `sleep`
-or `on_retry` that returns an awaitable is refused with `TypeError`, because nothing
-would await it. An exception raised by a hook ends the call.
+function the default wait is `asyncio.sleep`, and an awaitable returned by `sleep` or
+`on_retry` is awaited; in a plain function nothing could await it, so it is refused
+with `TypeError`. An exception raised by a hook ends the call.
 
 ## What the decorator keeps and refuses
 
@@ -180,28 +188,13 @@ type checker, its exact type (parameters and return, coroutine or not). Each cal
 starts with a fresh count and budget, so one decorated function can be called from
 many threads or tasks at once.
 
-Generator functions (plain or async) are refused with `TypeError`: values already
-handed to the consumer cannot be taken back, so retrying would repeat them. Retry the
-function that fetches the data and iterate over its result. A plain object whose
-`__call__` is `async def` is treated as a plain function; decorate the coroutine
-function itself instead.
+An `async def` function, a `functools.partial` of one and an object whose `__call__`
+is `async def` are all retried as coroutines. A plain callable that returns an
+awaitable (a lambda handing back a coroutine, say) cannot be retried: its call raises
+`TypeError` asking for `@retry` on the `async def` function itself, rather than
+returning the coroutine unretried. Generator functions (plain or async, and objects
+whose `__call__` is one) are refused with `TypeError`: values already handed to the
+consumer cannot be taken back. Retry the function that fetches the data instead.
 
-## Coming from other libraries
-
-| You wrote | With retrypolicy |
-|---|---|
-| tenacity `stop_after_attempt(5)` | `attempts=5` |
-| tenacity `stop_before_delay(30)` | `timeout=30.0` |
-| tenacity `wait_exponential(multiplier=0.5, max=10)` | `delay=0.5, backoff=2.0, max_delay=10.0` |
-| tenacity `retry_if_exception_type(OSError)` | `exceptions=OSError` |
-| tenacity `reraise=True` | `reraise=True` |
-| backoff `on_exception(expo, OSError, max_tries=5, jitter=None)` | `exceptions=OSError, attempts=5, delay=1.0` |
-| backoff `giveup=is_permanent` | `retry_if=lambda e: not is_permanent(e)` |
-| stamina `retry(on=OSError, attempts=10, timeout=45)` | `exceptions=OSError, attempts=10, timeout=45.0, max_delay=5.0, jitter=1.0` |
-
-stamina adds up to one second of jitter on top of each wait; here `jitter` is a share
-of the wait, so the two spread retries differently.
-
-For more delay shapes (linear, Fibonacci, decorrelated jitter), budgets that honour an
-HTTP `Retry-After` header, or a schedule to drive your own loop, see the sibling
-library [backoffs](https://pypi.org/project/backoffs/).
+On methods, put `@staticmethod` or `@classmethod` above `@retry()`. The other order
+works too: the function inside is wrapped and the descriptor put back.

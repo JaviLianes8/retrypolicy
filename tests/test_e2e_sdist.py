@@ -32,6 +32,7 @@ def test_the_sdist_lists_exactly_the_shipped_files(tmp_path: Path) -> None:
         "CONTRIBUTING.md",
         "GUIDE.md",
         "LICENSE",
+        "MIGRATING.md",
         "PKG-INFO",
         "README.md",
         "pyproject.toml",

@@ -7,7 +7,6 @@ import importlib.resources
 import inspect
 import re
 import sys
-import time
 from pathlib import Path
 
 import pytest
@@ -100,7 +99,7 @@ def test_retry_signature_is_stable() -> None:
     assert params["policy"].default is None
     assert params["on_retry"].default is None
     assert params["sleep"].default is None
-    assert params["clock"].default is time.monotonic
+    assert params["clock"].default is None
     assert params["rng"].default is None
 
 

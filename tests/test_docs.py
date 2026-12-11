@@ -67,7 +67,7 @@ def test_python_examples_run(name: str) -> None:
         exec(compile(body, name, "exec"), {"__name__": "docs_example"})
 
 
-@pytest.mark.parametrize("name", DOCS)
+@pytest.mark.parametrize("name", [*DOCS, "MIGRATING.md"])
 def test_examples_use_only_public_names(name: str) -> None:
     text = (ROOT / name).read_text(encoding="utf-8") if (ROOT / name).is_file() else ""
     assert "from retrypolicy._" not in text and "retrypolicy._" not in text
@@ -82,12 +82,12 @@ def test_readme_links_are_absolute_and_point_at_the_repository() -> None:
     assert links
     for link in links:
         assert link.startswith("https://"), link
-    for target in ("GUIDE.md", "CHANGELOG.md"):
+    for target in ("GUIDE.md", "MIGRATING.md", "CHANGELOG.md"):
         assert f"https://github.com/JaviLianes8/retrypolicy/blob/main/{target}" in text
 
 
 def test_docs_and_sources_never_use_long_dashes() -> None:
-    files = [ROOT / n for n in (*DOCS, "CHANGELOG.md", "CONTRIBUTING.md")]
+    files = [ROOT / n for n in (*DOCS, "MIGRATING.md", "CHANGELOG.md", "CONTRIBUTING.md")]
     files += [*(ROOT / "src").rglob("*.py"), *(ROOT / "tests").glob("*.py")]
     for path in files:
         if path.is_file():

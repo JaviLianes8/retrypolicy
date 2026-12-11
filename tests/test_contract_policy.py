@@ -132,10 +132,10 @@ def test_backoff_one_gives_constant_waits_and_delay_zero_gives_zeros() -> None:
 
 
 def test_waits_stay_finite_and_capped_however_long_the_run() -> None:
-    policy = RetryPolicy(attempts=5000, delay=1.0, backoff=1e300, max_delay=1e308)
+    policy = RetryPolicy(attempts=5000, delay=1.0, backoff=1e300, max_delay=1e6)
     waits = list(policy.waits())
-    assert all(math.isfinite(w) and w <= 1e308 for w in waits)
-    assert waits[-1] == 1e308
+    assert all(math.isfinite(w) and w <= 1e6 for w in waits)
+    assert waits[-1] == 1e6
 
 
 def test_jitter_draws_from_the_half_open_interval_below_the_capped_wait() -> None:

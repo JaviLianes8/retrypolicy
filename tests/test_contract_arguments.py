@@ -6,7 +6,7 @@ import functools
 from typing import Any
 
 import pytest
-from support import Script
+from support import Script, no_unawaited_coroutine
 
 from retrypolicy import RetryEvent, RetryPolicy, retry
 
@@ -35,12 +35,10 @@ def test_bare_decorator_use_gets_a_hint() -> None:
 
 
 @pytest.mark.parametrize("name", ["on_retry", "sleep", "clock"])
-def test_hooks_must_be_callable(name: str) -> None:
-    with pytest.raises(TypeError, match=name):
+def test_hooks_must_be_callable_or_none(name: str) -> None:
+    with pytest.raises(TypeError, match=f"{name} must be callable or None"):
         retry(**{name: 5})  # type: ignore[arg-type]
-    if name == "clock":
-        with pytest.raises(TypeError, match="clock must be callable"):
-            retry(clock=None)  # type: ignore[arg-type]
+    retry(**{name: None})
 
 
 def test_rng_must_be_a_random_instance_and_targets_must_be_callable() -> None:
@@ -55,8 +53,13 @@ def test_a_sleep_that_returns_an_awaitable_is_refused_in_a_plain_function() -> N
         return None
 
     script = Script([OSError(), "ok"])
-    with pytest.raises(TypeError, match="sleep returned an awaitable"):
-        retry(sleep=asleep)(script)()
+
+    def call() -> None:
+        with pytest.raises(TypeError, match="sleep returned an awaitable"):
+            retry(sleep=asleep)(script)()
+
+    # The refused coroutine is closed, so nothing warns that it was never awaited.
+    no_unawaited_coroutine(call)
 
 
 def test_an_on_retry_that_returns_an_awaitable_is_refused_in_a_plain_function() -> None:
@@ -65,8 +68,12 @@ def test_an_on_retry_that_returns_an_awaitable_is_refused_in_a_plain_function() 
 
     slept: list[float] = []
     script = Script([OSError(), "ok"])
-    with pytest.raises(TypeError, match="on_retry returned an awaitable"):
-        retry(on_retry=hook, sleep=slept.append)(script)()
+
+    def call() -> None:
+        with pytest.raises(TypeError, match="on_retry returned an awaitable"):
+            retry(on_retry=hook, sleep=slept.append)(script)()
+
+    no_unawaited_coroutine(call)
     assert slept == []
 
 

@@ -38,6 +38,9 @@ def model(policy: RetryPolicy, steps: list[object], cost: float) -> dict[str, An
         if not isinstance(step, BaseException):
             return {"outcome": step, "calls": index + 1, "slept": slept, "events": events}
         retryable = isinstance(step, Exception) and isinstance(step, policy.exceptions)
+        if isinstance(step, TypeError):
+            # A programming error is retried only when its class is named.
+            retryable = TypeError in policy.exceptions
         if retryable and isinstance(step, Exception) and policy.retry_if is not None:
             retryable = bool(policy.retry_if(step))
         if not retryable:
@@ -63,9 +66,9 @@ def random_policy(rng: random.Random) -> RetryPolicy:
         attempts=rng.randint(1, 12),
         delay=rng.choice([0.0, 0.01, 0.5, 1.0, 3.0]),
         backoff=rng.choice([1.0, 1.5, 2.0, 10.0, 1e200]),
-        max_delay=rng.choice([0.0, 0.2, 5.0, 60.0, 1e300]),
+        max_delay=rng.choice([0.0, 0.2, 5.0, 60.0, 1e6]),
         timeout=rng.choice([None, None, 0.5, 4.0, 30.0]),
-        exceptions=rng.choice([(Exception,), (OSError,), (OSError, KeyError)]),
+        exceptions=rng.choice([(Exception,), (OSError,), (OSError, KeyError), (TypeError,)]),
         retry_if=rng.choice([None, lambda e: "fatal" not in str(e)]),
         reraise=rng.random() < 0.3,
     )
@@ -78,6 +81,7 @@ def random_steps(rng: random.Random, count: int) -> list[object]:
         lambda: KeyError("k"),
         lambda: ValueError("v"),
         lambda: OSError("fatal"),
+        lambda: TypeError("bug"),
         lambda: KeyboardInterrupt(),
     ]
     steps: list[object] = []
@@ -85,7 +89,7 @@ def random_steps(rng: random.Random, count: int) -> list[object]:
         if rng.random() < 0.15:
             steps.append(f"ok-{len(steps)}")
         else:
-            weights = [30, 20, 10, 5, 3, 1]
+            weights = [30, 20, 10, 5, 3, 3, 1]
             steps.append(rng.choices(pool, weights)[0]())
     return [*steps, "done"]
 
@@ -140,9 +144,9 @@ def test_waits_match_the_closed_form_and_jitter_stays_in_bounds(seed: int) -> No
     rng = random.Random(seed)
     policy = RetryPolicy(
         attempts=rng.randint(1, 3000),
-        delay=rng.uniform(0, 10) if rng.random() < 0.8 else 10.0 ** rng.randint(-300, 300),
+        delay=rng.uniform(0, 10) if rng.random() < 0.8 else 10.0 ** rng.randint(-300, 6),
         backoff=rng.choice([1.0, rng.uniform(1, 3), 10.0 ** rng.randint(0, 300)]),
-        max_delay=rng.choice([rng.uniform(0, 100), 1e308, 0.0]),
+        max_delay=rng.choice([rng.uniform(0, 100), 1e6, 0.0]),
         jitter=rng.choice([0.0, 1.0, rng.random()]),
     )
     waits = list(policy.waits(random.Random(seed)))

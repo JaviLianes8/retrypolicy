@@ -30,7 +30,9 @@ reveal_type(asyncio.run(afetch("u")))
 reveal_type(RetryPolicy().waits())
 reveal_type(RetryError(1, "attempts", OSError()).last)
 reveal_type(RetryError(1, "attempts", OSError()).reason)
+reveal_type(RetryPolicy(exceptions=OSError).exceptions)
 retry(on_retry=log, sleep=print, clock=lambda: 0.0)
+retry(clock=None)
 """
 
 BAD = """
@@ -78,6 +80,7 @@ def test_signatures_and_return_types_survive_decoration(tmp_path: Path) -> None:
         'note: Revealed type is "typing.Iterator[float]"',
         'note: Revealed type is "Exception"',
         "note: Revealed type is \"Literal['attempts'] | Literal['timeout']\"",
+        'note: Revealed type is "tuple[type[Exception], ...]"',
     ]
 
 

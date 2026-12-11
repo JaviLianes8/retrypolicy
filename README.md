@@ -29,13 +29,15 @@ checks every claim):
   generator from the start.
 
 retrypolicy is the small one: a single frozen dataclass you can store in a module,
-compare, pickle and share, and a decorator that keeps your function's exact type.
-It refuses `KeyboardInterrupt`, `SystemExit`, `GeneratorExit` and
-`asyncio.CancelledError` as retry targets, refuses generator functions, never starts
-a retry that would cross the time budget, and its waits agree to the last bit with
-tenacity's `wait_exponential` and backoff's `expo` (checked on 602 scenarios run
-through both). If you need retrying on return values or built-in metrics, use
-tenacity or stamina.
+compare, share and pickle (when its `retry_if` and exception classes can be pickled),
+and a decorator that keeps your function's exact type. It refuses `KeyboardInterrupt`,
+`SystemExit`, `GeneratorExit` and `asyncio.CancelledError` as retry targets, does not
+retry programming errors such as `TypeError` unless you name them, refuses generator
+functions, and never starts a retry that would cross the time budget. Its waits agree
+with tenacity's `wait_exponential` and backoff's `expo` on all 602 scenarios run
+through both; the one difference found is a wait within a few units in the last place
+of `max_delay`, where tenacity returns the cap itself. If you need retrying on return
+values or built-in metrics, use tenacity or stamina.
 
 ## Install
 
@@ -109,21 +111,23 @@ attempts PermissionError('locked')
 | Field | Default | Meaning |
 |---|---|---|
 | `attempts` | `3` | total calls, the first included |
-| `delay` | `0.1` | wait before the first retry, seconds |
+| `delay` | `0.1` | wait before the first retry, seconds (up to 1,000,000) |
 | `backoff` | `2.0` | each wait is the previous times this |
-| `max_delay` | `30.0` | cap on one wait, applied before jitter |
+| `max_delay` | `30.0` | cap on one wait, applied before jitter (up to 1,000,000) |
 | `jitter` | `0.0` | random share of each wait, `0` to `1` |
 | `timeout` | `None` | total budget from the first call, seconds |
-| `exceptions` | `(Exception,)` | the transient error classes |
+| `exceptions` | `(Exception,)` | the transient error classes; programming errors only when named |
 | `retry_if` | `None` | predicate on a matching error; false stops |
 | `reraise` | `False` | give up with the last error instead of `RetryError` |
 
 Wait `n` (from 0) is `min(max_delay, delay * backoff ** n)`; with jitter `j` it is
-drawn uniformly from `(w * (1 - j), w]`. `policy.waits()` lists them without sleeping.
+drawn uniformly between `w * (1 - j)` and `w`. `policy.waits()` lists them without
+sleeping.
 
 The [guide](https://github.com/JaviLianes8/retrypolicy/blob/main/GUIDE.md) covers the
-exact rules, hooks, testing without real sleeps, and how this compares in detail;
-the [changelog](https://github.com/JaviLianes8/retrypolicy/blob/main/CHANGELOG.md) lists
+exact rules, hooks and testing without real sleeps;
+[MIGRATING.md](https://github.com/JaviLianes8/retrypolicy/blob/main/MIGRATING.md) maps
+tenacity, backoff and stamina settings; the [changelog](https://github.com/JaviLianes8/retrypolicy/blob/main/CHANGELOG.md) lists
 every release.
 
 ## License

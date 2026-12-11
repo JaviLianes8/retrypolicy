@@ -52,6 +52,7 @@ include = [
     "/scripts/oracle_fixture.py",
     "/README.md",
     "/GUIDE.md",
+    "/MIGRATING.md",
     "/CHANGELOG.md",
     "/CONTRIBUTING.md",
     "/LICENSE",

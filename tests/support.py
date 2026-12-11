@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import gc
+import warnings
+from collections.abc import Callable, Iterable
 
 
 class FakeTime:
@@ -48,3 +50,13 @@ class Script:
 
     async def acall(self) -> object:
         return self()
+
+
+def no_unawaited_coroutine(action: Callable[[], object]) -> None:
+    """Run ``action`` and fail if a coroutine it left behind is collected unawaited."""
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        action()
+        gc.collect()
+    leaked = [str(w.message) for w in seen if "never awaited" in str(w.message)]
+    assert leaked == []

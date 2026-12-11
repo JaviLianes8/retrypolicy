@@ -23,6 +23,7 @@ class RetryError(Exception):
     next retry would have started at or past the time budget) and ``last`` is
     the final failure, also chained as ``__cause__``. The message names only the
     type of that failure, never its text, so secrets in it are not repeated.
+    ``attempts`` must be an int ``>= 1`` and ``reason`` one of the two names.
 
     >>> from retrypolicy import RetryError, RetryPolicy, retry
     >>> @retry(RetryPolicy(attempts=2, delay=0.0))
@@ -38,6 +39,12 @@ class RetryError(Exception):
     """
 
     def __init__(self, attempts: int, reason: Reason, last: Exception) -> None:
+        if isinstance(attempts, bool) or not isinstance(attempts, int):
+            raise TypeError(f"attempts must be an int, got {type_name(attempts)}")
+        if attempts < 1:
+            raise ValueError("attempts must be at least 1")
+        if not isinstance(reason, str) or reason not in ("attempts", "timeout"):
+            raise ValueError("reason must be 'attempts' or 'timeout'")
         why = "attempts exhausted" if reason == "attempts" else "timeout reached"
         noun = "attempt" if attempts == 1 else "attempts"
         super().__init__(f"gave up after {attempts} {noun} ({why}), last error: {type_name(last)}")
@@ -45,6 +52,9 @@ class RetryError(Exception):
         self.reason: Reason = reason
         self.last = last
 
-    def __reduce__(self) -> tuple[type[RetryError], tuple[int, Reason, Exception]]:
-        # The default would rebuild from the message alone and fail to unpickle.
-        return (type(self), (self.attempts, self.reason, self.last))
+    def __reduce__(
+        self,
+    ) -> tuple[type[RetryError], tuple[int, Reason, Exception], dict[str, object]]:
+        # The default would rebuild from the message alone and fail to unpickle. The
+        # instance dict carries __notes__ and any attribute a handler added.
+        return (type(self), (self.attempts, self.reason, self.last), dict(vars(self)))
