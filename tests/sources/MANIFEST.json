@@ -1,0 +1,103 @@
+{
+  "note": "Copies are git-ignored; this file only identifies them.",
+  "files": {
+    "tenacity_init.py.txt": {
+      "url": "https://raw.githubusercontent.com/jd/tenacity/4410996dd9a96864a2733ce0778bcaa112b72811/tenacity/__init__.py",
+      "fetched": "2026-12-11",
+      "size": 29653,
+      "sha256": "9c050f8f59801a5bfb5a1738dd75d4ee544f368481e068268571c266e2b96577",
+      "licence": "Apache-2.0"
+    },
+    "tenacity_retry.py.txt": {
+      "url": "https://raw.githubusercontent.com/jd/tenacity/4410996dd9a96864a2733ce0778bcaa112b72811/tenacity/retry.py",
+      "fetched": "2026-12-11",
+      "size": 10442,
+      "sha256": "04b41b9a78df02c9143a0199ac5437656f680f42a644edde1b7bfad471925e77",
+      "licence": "Apache-2.0"
+    },
+    "tenacity_stop.py.txt": {
+      "url": "https://raw.githubusercontent.com/jd/tenacity/4410996dd9a96864a2733ce0778bcaa112b72811/tenacity/stop.py",
+      "fetched": "2026-12-11",
+      "size": 4235,
+      "sha256": "bd4b852e18e886fc271da51760c39fe49ff4174f916f07f3565c280f4f2d2c71",
+      "licence": "Apache-2.0"
+    },
+    "tenacity_wait.py.txt": {
+      "url": "https://raw.githubusercontent.com/jd/tenacity/4410996dd9a96864a2733ce0778bcaa112b72811/tenacity/wait.py",
+      "fetched": "2026-12-11",
+      "size": 11543,
+      "sha256": "fab8c53ae00dda64008a70c03654f22e059f3d697c3c8a6029513910fa7179fc",
+      "licence": "Apache-2.0"
+    },
+    "backoff_sync.py.txt": {
+      "url": "https://raw.githubusercontent.com/litl/backoff/d9d80a92d5a4483373acdaf9faa4068c85b3d268/backoff/_sync.py",
+      "fetched": "2026-12-11",
+      "size": 4214,
+      "sha256": "0d3fe4b6e7cf3dbd27badf5608029ee5413bb1361197d7fddcf44f5fa8cff2ba",
+      "licence": "MIT"
+    },
+    "backoff_async.py.txt": {
+      "url": "https://raw.githubusercontent.com/litl/backoff/d9d80a92d5a4483373acdaf9faa4068c85b3d268/backoff/_async.py",
+      "fetched": "2026-12-11",
+      "size": 6775,
+      "sha256": "66faa67f1c50da8f948d05108a7d763a37387973976f8dd159241a3daa9b00b2",
+      "licence": "MIT"
+    },
+    "backoff_common.py.txt": {
+      "url": "https://raw.githubusercontent.com/litl/backoff/d9d80a92d5a4483373acdaf9faa4068c85b3d268/backoff/_common.py",
+      "fetched": "2026-12-11",
+      "size": 3478,
+      "sha256": "f2cdffe40247f2188777d191d8f74aaa269e136b1d114a327fa716f4e0a8d45f",
+      "licence": "MIT"
+    },
+    "backoff_jitter.py.txt": {
+      "url": "https://raw.githubusercontent.com/litl/backoff/d9d80a92d5a4483373acdaf9faa4068c85b3d268/backoff/_jitter.py",
+      "fetched": "2026-12-11",
+      "size": 782,
+      "sha256": "2e32528698ebca4f6c5810968b3fb7517d43242c7aade6cd27905fde73cc9584",
+      "licence": "MIT"
+    },
+    "backoff_wait_gen.py.txt": {
+      "url": "https://raw.githubusercontent.com/litl/backoff/d9d80a92d5a4483373acdaf9faa4068c85b3d268/backoff/_wait_gen.py",
+      "fetched": "2026-12-11",
+      "size": 2396,
+      "sha256": "539011dc8b1fe1a66cd920b4c7d3c62375a1f0947b5c6915f744a2539eb05afc",
+      "licence": "MIT"
+    },
+    "backoff_decorator.py.txt": {
+      "url": "https://raw.githubusercontent.com/litl/backoff/d9d80a92d5a4483373acdaf9faa4068c85b3d268/backoff/_decorator.py",
+      "fetched": "2026-12-11",
+      "size": 9804,
+      "sha256": "12e607ae0f2b48f68a27f29e67df56120f649eb7f29fff9c935d82c1f71bebc5",
+      "licence": "MIT"
+    },
+    "stamina_core.py.txt": {
+      "url": "https://raw.githubusercontent.com/hynek/stamina/bb4685e3b1555897d31d525d7dc564ba68927b5d/src/stamina/_core.py",
+      "fetched": "2026-12-11",
+      "size": 32783,
+      "sha256": "e108489fa62dc8f382972dabc41938b94603b6f21eccd393010ee4780516d7ef",
+      "licence": "MIT"
+    },
+    "urllib3_retry.py.txt": {
+      "url": "https://raw.githubusercontent.com/urllib3/urllib3/b1d30ab61fe0db8f11092805e8c5ac43e091064a/src/urllib3/util/retry.py",
+      "fetched": "2026-12-11",
+      "size": 20151,
+      "sha256": "0fdc26b67d1ecc42b0cab3972f20bb07284d783f4dc318394fe8b99098c42925",
+      "licence": "MIT"
+    },
+    "cpython_exceptions.rst": {
+      "url": "https://raw.githubusercontent.com/python/cpython/df793163d5821791d4e7caf88885a2c11a107986/Doc/library/exceptions.rst",
+      "fetched": "2026-12-11",
+      "size": 39371,
+      "sha256": "9783472a740abf03b186d09c82359905cde06af09b56db90976003ae3315f882",
+      "licence": "PSF-2.0"
+    },
+    "cpython_asyncio_exceptions.py.txt": {
+      "url": "https://raw.githubusercontent.com/python/cpython/df793163d5821791d4e7caf88885a2c11a107986/Lib/asyncio/exceptions.py",
+      "fetched": "2026-12-11",
+      "size": 1752,
+      "sha256": "a5971f88be14cd1417d59adf539ae48c5d818f95362a4e0eb00017e3690ab37b",
+      "licence": "PSF-2.0"
+    }
+  }
+}
