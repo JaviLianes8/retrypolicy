@@ -35,12 +35,18 @@ def test_waits_longer_than_every_platform_sleep_accepts_are_refused(name: str) -
 class Stray(random.Random):
     """A generator whose random() returns whatever it is told."""
 
-    def __init__(self, values: list[float]) -> None:
-        super().__init__(0)
-        self.values: Iterator[float] = iter(values)
+    values: Iterator[float] = iter(())
 
     def random(self) -> float:
         return next(self.values)
+
+
+def stray(values: list[float]) -> Stray:
+    # Python 3.10 seeds a Random subclass with its first constructor argument, so the
+    # values are set afterwards.
+    rng = Stray(0)
+    rng.values = iter(values)
+    return rng
 
 
 @pytest.mark.parametrize(
@@ -51,20 +57,20 @@ def test_a_stray_rng_cannot_push_a_wait_outside_zero_and_the_cap(
     draw: float, expected: float
 ) -> None:
     policy = RetryPolicy(attempts=2, delay=4.0, max_delay=4.0, jitter=1.0)
-    assert list(policy.waits(Stray([draw]))) == [expected]
+    assert list(policy.waits(stray([draw]))) == [expected]
     fake = FakeTime()
     script = Script([OSError(), "ok"], fake)
-    retry(policy, sleep=fake.sleep, clock=fake.clock, rng=Stray([draw]))(script)()
+    retry(policy, sleep=fake.sleep, clock=fake.clock, rng=stray([draw]))(script)()
     assert fake.slept == [expected]
 
 
 def test_jittered_waits_lie_between_both_ends_inclusive() -> None:
     # The lower end w * (1 - jitter) is reached by rounding: 4 - (1 - 2**-53) is 3.0.
     policy = RetryPolicy(attempts=3, delay=4.0, backoff=1.0, jitter=0.25)
-    assert list(policy.waits(Stray([1 - 2**-53, 0.0]))) == [3.0, 4.0]
+    assert list(policy.waits(stray([1 - 2**-53, 0.0]))) == [3.0, 4.0]
     # A subnormal delay with full jitter can round all the way down to zero.
     tiny = RetryPolicy(attempts=2, delay=5e-324, jitter=1.0)
-    assert list(tiny.waits(Stray([0.9]))) == [0.0]
+    assert list(tiny.waits(stray([0.9]))) == [0.0]
 
 
 def test_the_default_clock_is_looked_up_at_each_call(monkeypatch: pytest.MonkeyPatch) -> None:
