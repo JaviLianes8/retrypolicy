@@ -95,11 +95,19 @@ class RetryPolicy:
 
     def _waits(self, draw: Callable[[], float]) -> Iterator[float]:
         jitter = self.jitter
-        wait = min(self.delay, self.max_delay)
-        for _ in range(self.attempts - 1):
+        for n in range(self.attempts - 1):
+            wait = self._capped(n)
             yield wait - wait * jitter * draw() if jitter else wait
-            # Capping each step keeps the value finite however many retries there are.
-            wait = min(wait * self.backoff, self.max_delay)
+
+    def _capped(self, n: int) -> float:
+        # The closed form, not a running product, so wait n is exactly the documented
+        # value and agrees with other libraries to the last bit.
+        if self.delay == 0.0:
+            return 0.0
+        try:
+            return min(self.delay * self.backoff**n, self.max_delay)
+        except OverflowError:
+            return self.max_delay
 
     def is_retryable(self, error: BaseException) -> bool:
         """Tell whether ``error`` is one this policy retries.

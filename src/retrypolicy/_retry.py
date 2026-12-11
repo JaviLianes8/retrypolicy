@@ -64,10 +64,10 @@ def retry(
     if policy is not None and not isinstance(policy, RetryPolicy):
         hint = " (write @retry() with parentheses)" if callable(policy) else ""
         raise TypeError(f"retry() takes a RetryPolicy or None, got {type_name(policy)}{hint}")
-    for name, hook in (("on_retry", on_retry), ("sleep", sleep), ("clock", clock)):
-        _validate.callable_or_none(name, hook)
-    if clock is None:
-        raise TypeError("clock must be callable, got NoneType")
+    _validate.callable_or_none("on_retry", on_retry)
+    _validate.callable_or_none("sleep", sleep)
+    if not callable(clock):
+        raise TypeError(f"clock must be callable, got {type_name(clock)}")
     if rng is not None and not isinstance(rng, random.Random):
         raise TypeError(f"rng must be a random.Random, got {type_name(rng)}")
     resolved = RetryPolicy() if policy is None else policy
