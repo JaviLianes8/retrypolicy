@@ -1,11 +1,50 @@
-"""Exceptions raised by retrypolicy."""
+"""The error raised when a policy gives up."""
 
 from __future__ import annotations
 
+from typing import Literal
+
+Reason = Literal["attempts", "timeout"]
+
+_NAME_LIMIT = 60
+
+
+def type_name(obj: object) -> str:
+    """Name an object's type for an error message, cut so a message stays short."""
+    name = type(obj).__qualname__
+    return name if len(name) <= _NAME_LIMIT else name[: _NAME_LIMIT - 3] + "..."
+
 
 class RetryError(Exception):
-    """Raised when every attempt failed. The last failure is chained as the cause."""
+    """Every allowed attempt failed with a retryable error.
 
-    def __init__(self, attempts: int) -> None:
-        super().__init__(f"failed after {attempts} attempts")
+    ``attempts`` is how many times the function was called, ``reason`` says why
+    the policy stopped (``"attempts"`` when they ran out, ``"timeout"`` when the
+    next retry would have started at or past the time budget) and ``last`` is
+    the final failure, also chained as ``__cause__``. The message names only the
+    type of that failure, never its text, so secrets in it are not repeated.
+
+    >>> from retrypolicy import RetryError, RetryPolicy, retry
+    >>> @retry(RetryPolicy(attempts=2, delay=0.0))
+    ... def down() -> None:
+    ...     raise ConnectionError("refused")
+    >>> try:
+    ...     down()
+    ... except RetryError as error:
+    ...     print(error)
+    ...     print(error.attempts, error.reason, repr(error.last))
+    gave up after 2 attempts (attempts exhausted), last error: ConnectionError
+    2 attempts ConnectionError('refused')
+    """
+
+    def __init__(self, attempts: int, reason: Reason, last: Exception) -> None:
+        why = "attempts exhausted" if reason == "attempts" else "timeout reached"
+        noun = "attempt" if attempts == 1 else "attempts"
+        super().__init__(f"gave up after {attempts} {noun} ({why}), last error: {type_name(last)}")
         self.attempts = attempts
+        self.reason: Reason = reason
+        self.last = last
+
+    def __reduce__(self) -> tuple[type[RetryError], tuple[int, Reason, Exception]]:
+        # The default would rebuild from the message alone and fail to unpickle.
+        return (type(self), (self.attempts, self.reason, self.last))

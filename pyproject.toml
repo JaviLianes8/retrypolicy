@@ -4,18 +4,28 @@ build-backend = "hatchling.build"
 
 [project]
 name = "retrypolicy"
-version = "0.1.0"
-description = "Small, typed retry decorator with configurable backoff"
+version = "1.0.0"
+description = "Typed retry decorator for sync and async functions: one frozen policy with attempts, time budget, backoff and jitter"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Javier Lianes", email = "javier@lianes8studio.com" }]
-keywords = []
+keywords = ["retry", "retrying", "backoff", "jitter", "decorator", "asyncio", "resilience", "typed"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: Free Threading :: 2 - Beta",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Framework :: AsyncIO",
     "Typing :: Typed",
 ]
 dependencies = []
@@ -24,12 +34,29 @@ dependencies = []
 dev = ["ruff", "mypy", "pytest", "build", "twine"]
 
 [project.urls]
-Homepage = "https://github.com/JaviLianes8/retrypolicy"
+Homepage = "https://lianes8studio.com"
+Source = "https://github.com/JaviLianes8/retrypolicy"
 Issues = "https://github.com/JaviLianes8/retrypolicy/issues"
 Changelog = "https://github.com/JaviLianes8/retrypolicy/blob/main/CHANGELOG.md"
+LinkedIn = "https://www.linkedin.com/in/jlianes/"
+Funding = "https://buymeacoffee.com/jlianesglrs"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/retrypolicy"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/retrypolicy",
+    "/tests",
+    "/scripts/fetch_sources.py",
+    "/scripts/oracle_fixture.py",
+    "/README.md",
+    "/GUIDE.md",
+    "/CHANGELOG.md",
+    "/CONTRIBUTING.md",
+    "/LICENSE",
+    "/requirements-dev.txt",
+]
 
 [tool.ruff]
 line-length = 100
