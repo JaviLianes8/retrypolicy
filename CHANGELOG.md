@@ -15,13 +15,15 @@ error types below only change in a new major version.
 
 - `RetryPolicy`: frozen, keyword-only dataclass with `attempts`, `delay`, `backoff`,
   `max_delay`, `jitter`, `timeout`, `exceptions`, `retry_if` and `reraise`, validated
-  on creation (`TypeError` for a wrong type, `ValueError` for a value out of range);
+  on creation (`TypeError` for a wrong type, `ValueError` for a value out of range;
+  numeric fields take an `int` or `float`, not a `bool`, `Fraction` or `Decimal`);
   `waits(rng=None)` and `is_retryable(error)`.
 - `retry(policy=None, *, on_retry=None, sleep=None, clock=None, rng=None)`: decorator
   for plain and `async def` functions that keeps the function's exact type; `clock`
   defaults to `time.monotonic`, looked up at each call.
-- `RetryError(attempts, reason, last)`, raised from the last failure; validates its
-  arguments and pickles with its `__notes__` and added attributes.
+- `RetryError(attempts, reason, last)`, raised from the last failure; `attempts` must
+  be an int `>= 1`, `reason` `"attempts"` or `"timeout"` and `last` an exception
+  instance. It pickles with its `__notes__` and added attributes, subclasses included.
 - `RetryEvent(attempt, error, wait, elapsed)`, passed to `on_retry`.
 
 ### Behaviour
@@ -33,14 +35,16 @@ error types below only change in a new major version.
   units in the last place of it. `delay` and `max_delay` are at most 1,000,000
   seconds, which `time.sleep` accepts on every platform.
 - No retry starts at or past `timeout`; the budget includes time spent in the calls.
-  A clock reading that is not a finite number raises, one that goes backwards counts
-  as no time elapsed.
+  A clock reading that is not a finite `int` or `float` raises, one that goes backwards
+  counts as no time elapsed.
 - Only `Exception` subclasses are retried; `KeyboardInterrupt`, `SystemExit`,
   `GeneratorExit` and `asyncio.CancelledError` are refused in `exceptions` and always
   propagate. Errors outside the policy propagate unchanged.
 - `TypeError`, `AttributeError`, `NameError`, `AssertionError`, `ImportError`,
   `SyntaxError`, `NotImplementedError`, `RecursionError` and `MemoryError` are retried
-  only when named in `exceptions`; the default `(Exception,)` does not cover them.
+  only when named in `exceptions`: a broader entry such as the default `(Exception,)`
+  does not cover them, while an unrelated entry the error also inherits does
+  (`class Flaky(TimeoutError, AssertionError)` is retried with `exceptions=OSError`).
 - Generator functions are refused; `async def` functions, partials of them and objects
   with an `async def` `__call__` are awaited and wait with `asyncio.sleep`. A plain
   callable that returns an awaitable raises `TypeError` at the call.

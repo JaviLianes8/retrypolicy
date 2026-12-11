@@ -14,9 +14,9 @@ MAX_WAIT = 1_000_000.0
 def number(
     name: str, value: object, *, low: float, allow_low: bool = True, high: float = math.inf
 ) -> float:
-    """Return ``value`` as a float if it is a finite real number from ``low`` to ``high``."""
+    """Return ``value`` as a float if it is a finite int or float from ``low`` to ``high``."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise TypeError(f"{name} must be a number, got {type_name(value)}")
+        raise TypeError(f"{name} must be an int or float, got {type_name(value)}")
     try:
         result = float(value)
     except OverflowError:

@@ -54,6 +54,17 @@ def test_partials_of_async_functions_and_objects_are_retried_as_coroutines() -> 
     assert target.script.calls == 2
 
 
+def test_a_partial_of_a_partial_that_is_not_flattened_is_still_retried_as_a_coroutine() -> None:
+    target = AsyncCallable([OSError(), "ok"])
+    inner = functools.partial(target, "1")
+    inner.tag = 1  # type: ignore[attr-defined]  # an attribute stops partial flattening
+    outer = functools.partial(inner)
+    assert outer.func is inner
+    wrapped = retry(POLICY, sleep=FakeTime().asleep)(outer)
+    assert inspect.iscoroutinefunction(wrapped)
+    assert run_async(wrapped) == "ok1" and target.script.calls == 2
+
+
 @pytest.mark.parametrize("make", ["lambda", "sync_def", "future"])
 def test_a_plain_callable_returning_an_awaitable_is_refused_at_the_call(make: str) -> None:
     calls: list[int] = []

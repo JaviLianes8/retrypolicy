@@ -48,8 +48,8 @@ def retry(
     replaced, for tests or to share a random generator. In an ``async def``
     function, an awaitable returned by ``sleep`` or ``on_retry`` is awaited.
     Errors raised by the hooks propagate and end the call. A clock reading that
-    is not a finite number raises ``ValueError`` (``TypeError`` if it is not a
-    number at all); one earlier than the call's start counts as no time elapsed.
+    is not finite raises ``ValueError`` (``TypeError`` if it is not an int or
+    float); one earlier than the call's start counts as no time elapsed.
 
     >>> from retrypolicy import RetryPolicy, retry
     >>> slept: list[float] = []

@@ -54,7 +54,7 @@ class Run:
         # silently unreachable, so a broken clock ends the call instead.
         value = self._clock()
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise TypeError(f"clock must return a number of seconds, got {type_name(value)}")
+            raise TypeError(f"clock must return seconds as an int or float, got {type_name(value)}")
         try:
             seconds = float(value)
         except OverflowError:

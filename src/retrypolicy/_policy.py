@@ -32,14 +32,16 @@ class RetryPolicy:
       ``NameError``, ``AssertionError``, ``ImportError``, ``SyntaxError``,
       ``NotImplementedError``) and ``RecursionError`` and ``MemoryError`` are
       retried only when named here (or a subclass is); a broader class such as
-      ``Exception`` does not cover them.
+      ``Exception`` does not cover them, while an unrelated class the error also
+      inherits does (``OSError`` covers ``class Flaky(TimeoutError, AssertionError)``).
     * ``retry_if``: optional predicate on a matching error; ``False`` means give
       up at once and let that error propagate unchanged.
     * ``reraise``: when the policy gives up, raise the last error itself instead
       of :class:`RetryError`.
 
     Arguments are keyword-only and checked on creation (``TypeError`` for a wrong
-    type, ``ValueError`` for a value out of range). Derive variants with
+    type, ``ValueError`` for a value out of range); numbers must be an ``int`` or
+    ``float``, not a ``bool``, ``Fraction`` or ``Decimal``. Derive variants with
     :func:`dataclasses.replace`.
 
     >>> from retrypolicy import RetryPolicy

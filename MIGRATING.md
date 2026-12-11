@@ -17,8 +17,9 @@ stamina adds up to one second of jitter on top of each wait; here `jitter` is a 
 of the wait, so the two spread retries differently.
 
 tenacity retries every `Exception` by default, a `TypeError` from a bug included. Here
-programming errors, `RecursionError` and `MemoryError` are retried only when named in
-`exceptions` (the guide's "What is retried" lists them).
+programming errors, `RecursionError` and `MemoryError` are not covered by a broader class
+such as `Exception`: name them in `exceptions` to retry them (the guide's "What is
+retried" lists them and gives the exact rule).
 
 For more delay shapes (linear, Fibonacci, decorrelated jitter), budgets that honour an
 HTTP `Retry-After` header, or a schedule to drive your own loop, see the sibling

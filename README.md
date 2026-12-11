@@ -32,7 +32,8 @@ retrypolicy is the small one: a single frozen dataclass you can store in a modul
 compare, share and pickle (when its `retry_if` and exception classes can be pickled),
 and a decorator that keeps your function's exact type. It refuses `KeyboardInterrupt`,
 `SystemExit`, `GeneratorExit` and `asyncio.CancelledError` as retry targets, does not
-retry programming errors such as `TypeError` unless you name them, refuses generator
+retry programming errors such as `TypeError` through a broad class like `Exception`
+(name them to retry them; the guide gives the exact rule), refuses generator
 functions, and never starts a retry that would cross the time budget. Its waits agree
 with tenacity's `wait_exponential` and backoff's `expo` on all 602 scenarios run
 through both; the one difference found is a wait within a few units in the last place
@@ -116,7 +117,7 @@ attempts PermissionError('locked')
 | `max_delay` | `30.0` | cap on one wait, applied before jitter (up to 1,000,000) |
 | `jitter` | `0.0` | random share of each wait, `0` to `1` |
 | `timeout` | `None` | total budget from the first call, seconds |
-| `exceptions` | `(Exception,)` | the transient error classes; programming errors only when named |
+| `exceptions` | `(Exception,)` | the transient error classes; a broad class does not cover programming errors |
 | `retry_if` | `None` | predicate on a matching error; false stops |
 | `reraise` | `False` | give up with the last error instead of `RetryError` |
 

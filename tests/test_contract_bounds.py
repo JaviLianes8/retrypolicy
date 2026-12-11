@@ -100,7 +100,7 @@ def test_a_clock_that_reads_a_non_finite_time_raises_instead_of_ignoring_the_bud
 @pytest.mark.parametrize("bad", ["12.0", None, True, [1.0]])
 def test_a_clock_that_reads_no_number_raises_type_error(bad: Any) -> None:
     wrapped = retry(clock=lambda: bad)(Script(["ok"]))
-    with pytest.raises(TypeError, match="clock must return a number of seconds"):
+    with pytest.raises(TypeError, match="clock must return seconds as an int or float"):
         wrapped()
 
 

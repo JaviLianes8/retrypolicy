@@ -119,7 +119,7 @@ def test_retry_error_is_an_exception_with_its_attributes() -> None:
 
 
 def test_the_package_has_no_runtime_dependencies_in_its_imports() -> None:
-    allowed = {"asyncio", "collections", "dataclasses", "functools", "inspect", "math"}
+    allowed = {"asyncio", "collections", "copyreg", "dataclasses", "functools", "inspect", "math"}
     allowed |= {"random", "time", "typing", "__future__"}
     pattern = re.compile(r"^(?:from|import) (\w+)", re.M)
     for path in (ROOT / "src" / "retrypolicy").glob("*.py"):

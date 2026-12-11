@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copyreg
 from typing import Literal
 
 Reason = Literal["attempts", "timeout"]
@@ -23,7 +24,8 @@ class RetryError(Exception):
     next retry would have started at or past the time budget) and ``last`` is
     the final failure, also chained as ``__cause__``. The message names only the
     type of that failure, never its text, so secrets in it are not repeated.
-    ``attempts`` must be an int ``>= 1`` and ``reason`` one of the two names.
+    ``attempts`` must be an int ``>= 1``, ``reason`` one of the two names and
+    ``last`` an exception instance.
 
     >>> from retrypolicy import RetryError, RetryPolicy, retry
     >>> @retry(RetryPolicy(attempts=2, delay=0.0))
@@ -45,6 +47,8 @@ class RetryError(Exception):
             raise ValueError("attempts must be at least 1")
         if not isinstance(reason, str) or reason not in ("attempts", "timeout"):
             raise ValueError("reason must be 'attempts' or 'timeout'")
+        if not isinstance(last, BaseException):
+            raise TypeError(f"last must be an exception instance, got {type_name(last)}")
         why = "attempts exhausted" if reason == "attempts" else "timeout reached"
         noun = "attempt" if attempts == 1 else "attempts"
         super().__init__(f"gave up after {attempts} {noun} ({why}), last error: {type_name(last)}")
@@ -52,9 +56,10 @@ class RetryError(Exception):
         self.reason: Reason = reason
         self.last = last
 
-    def __reduce__(
-        self,
-    ) -> tuple[type[RetryError], tuple[int, Reason, Exception], dict[str, object]]:
-        # The default would rebuild from the message alone and fail to unpickle. The
-        # instance dict carries __notes__ and any attribute a handler added.
-        return (type(self), (self.attempts, self.reason, self.last), dict(vars(self)))
+    def __reduce__(self) -> tuple[object, tuple[object, ...], dict[str, object]]:
+        # The default would call __init__ with the message alone and fail to unpickle.
+        # Rebuilding through __new__ keeps the message and also works for a subclass
+        # with its own __init__; the instance dict carries the fields, __notes__ and
+        # any attribute a handler added.
+        rebuild = copyreg.__newobj__  # type: ignore[attr-defined]
+        return (rebuild, (type(self), *self.args), dict(vars(self)))
