@@ -14,11 +14,11 @@ Progress:
 - [x] Interpreter matrix (item 10) and gates (item 15)
 - [x] First QA round at 449490f: every finding of the five lenses fixed at a7aa32e and 554e97c, each pinned by a contract that fails at 449490f; mutation round on the fixes, matrix, differential and archives re-run
 - [x] Second QA round at 554e97c: four findings (a1 to a3, mutant M07) and one info item fixed at 4a8a80f, each pinned by a contract; gates, matrix and archives re-run
-- [ ] Independent reviewer (item 16)
-- [ ] PR merged and published (item 17): PR open; merge and the first PyPI upload left to the maintainer
-- [ ] Five QA lenses (item 19): rounds 1 and 2 fixed, final sign-off by the lenses pending
+- [x] Independent reviewer (item 16): PASS on the code at 4a8a80f
+- [x] PR merged and published (item 17): PR #1 squash-merged, tagged v1.0.0, published to PyPI on 2026-12-11
+- [x] Five QA lenses (item 19): b and d PASS at 449490f, a, c and e re-verified PASS after the fixes
 
-## Scorecard (candidate, code at 4a8a80f)
+## Scorecard (code at 4a8a80f)
 
 | # | Item | Verdict | Evidence |
 | --- | --- | --- | --- |
@@ -33,14 +33,14 @@ Progress:
 | 9 | Seeded fuzz, no crash, hang or blow-up | PASS | 400 sync and 100 async seeded runs against a model written in the test, 200 seeded wait/jitter checks; linear time in attempts (2k vs 20k, 20k vs 200k waits), a million waits finite and capped, huge exponents and `10**400` inputs handled; nested decorated recursion now linear (depth 15: 16 calls, was 131,070) |
 | 10 | Every interpreter on this PC | PASS | at 4a8a80f, fresh clone of `release/1.0.0`: 3.13.17 1683 passed, 3.10.19 1682 passed and 1 skipped, 3.14.2t (GIL off) 1683 passed, WSL 3.14.4 1656 passed and 27 skipped (upstream copies absent); at 554e97c: 3.10.19, 3.11.9, 3.12.12, 3.13.2, 3.13.17, 3.14.2 and 3.14.2t (free-threaded, GIL off): 1638 passed each (3.10: 1637 passed, 1 skipped, needs `tomllib`); WSL Ubuntu 3.14.4 from a fresh GitHub clone: 1611 passed, 27 skipped (upstream copies absent); wheel and sdist e2e in every run |
 | 11 | README | PASS | `twine check --strict` PASSED on wheel and sdist; absolute links tested; problem, verified why, install, quick start, GUIDE and CHANGELOG links |
-| 12 | CHANGELOG dated 1.0.0 | PASS | `## [1.0.0] - 2026-12-11` (to be moved to the release day) |
+| 12 | CHANGELOG dated 1.0.0 | PASS | `## [1.0.0] - 2026-12-11`, the release day; link points at the `v1.0.0` tag |
 | 13 | pyproject | PASS | 1.0.0, Production/Stable, 3.10 to 3.14, MIT, Homepage/Source/Issues/Changelog, keywords, `dependencies = []` (contract-tested) |
 | 14 | sdist and wheel contents | PASS | at 554e97c: wheel holds the nine modules, `py.typed` and LICENSE in dist-info, nothing else (inspected and pinned by test); sdist: exact file list pinned by `test_e2e_sdist`, `MIGRATING.md` added, upstream copies excluded, only their manifest ships; `twine check --strict` PASSED on both |
 | 15 | Gates exit 0 alone | PASS | at 4a8a80f on a fresh clone: `ruff format --check .`, `ruff check .`, `mypy --strict src tests` (30 files), `pytest` (1683 passed); `twine check --strict` PASSED on wheel and sdist |
-| 16 | Independent reviewer | pending | independent review still to run |
-| 17 | PR, trace guard | pending | PR open from `release/1.0.0`; guard, merge and upload by the maintainer |
+| 16 | Independent reviewer | PASS | Independent reviewer, 2026-12-11: every item PASS on the code at 4a8a80f (report 309544a), nothing blocking; its non-blocking notes on the release paperwork (CHANGELOG date and link, items 16, 17 and 19 of this report) are closed here |
+| 17 | PR, trace guard | PASS | PR #1 from `release/1.0.0`, trace guard CLEAN, squash-merged into `main`, tagged `v1.0.0` and published to PyPI as 1.0.0 on 2026-12-11 |
 | 18 | Mutation round | PASS | QA round 2: survivor M07 (`while` to `if` in `_retry._target`) now killed by `test_contract_callables::test_a_partial_of_a_partial_that_is_not_flattened_is_still_retried_as_a_coroutine`; QA fix round at a7aa32e: 38 mutations (the two lens e survivors and 36 undoing each new fix), all killed, control survives; author round: 36 mutations (off-by-one, wrong exponent, min/max swap, jitter formula, overflow fallback, every bound, type checks, timeout comparison, reraise flip, wrong reason, dropped cause, skipped await, wrong defaults, dropped hooks), all killed, none equivalent |
-| 19 | Five QA lenses | pending | round 1 at 449490f: a FAIL, b PASS, c FAIL, d PASS, e PASS with 2 survivors; round 2 at 554e97c: four small findings and one info item; every finding fixed and pinned (below); final sign-off by the lenses pending |
+| 19 | Five QA lenses | PASS | round 1 at 449490f: b and d PASS, a and c FAIL, e PASS with 2 survivors; every finding fixed at a7aa32e and 554e97c and a, c and e re-verified PASS; round 2 at 554e97c: the last four findings (a1 to a3, mutant M07) and one info item fixed at 4a8a80f, confirmed by the independent reviewer (below) |
 
 ## Baseline on the 0.1.0 prototype
 

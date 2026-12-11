@@ -62,5 +62,5 @@ error types below only change in a new major version.
 - `RetryError` now carries `reason` and `last` and is raised for every give-up,
   unless `reraise=True` asks for the last error itself.
 
-[Unreleased]: https://github.com/JaviLianes8/retrypolicy/commits/main
-[1.0.0]: https://github.com/JaviLianes8/retrypolicy/compare/bea922a...main
+[Unreleased]: https://github.com/JaviLianes8/retrypolicy/compare/v1.0.0...main
+[1.0.0]: https://github.com/JaviLianes8/retrypolicy/releases/tag/v1.0.0
