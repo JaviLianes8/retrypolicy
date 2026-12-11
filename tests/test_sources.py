@@ -71,6 +71,16 @@ def test_tenacity_retries_on_exception_by_default_like_retrypolicy() -> None:
     assert RetryPolicy().exceptions == (Exception,)
 
 
+def test_tenacity_retries_forever_without_waiting_unless_configured() -> None:
+    init = text("tenacity_init.py.txt")
+    assert 'stop: "StopBaseT" = stop_never,' in init
+    assert 'wait: "WaitBaseT" = wait_none(),' in init
+
+
+def test_stamina_is_built_on_tenacity() -> None:
+    assert "import tenacity as _t" in text("stamina_core.py.txt")
+
+
 def test_tenacity_stop_before_delay_is_the_timeout_rule_used_here() -> None:
     stop = squash(text("tenacity_stop.py.txt"))
     rule = "retry_state.seconds_since_start + retry_state.upcoming_sleep >= self.max_delay"
