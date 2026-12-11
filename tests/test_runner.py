@@ -1,6 +1,6 @@
 import pytest
 
-from reattempt import Retry, RetryError, retry
+from retrypolicy import Retry, RetryError, retry
 
 
 def test_returns_as_soon_as_the_call_succeeds() -> None:

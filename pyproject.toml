@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "reattempt"
+name = "retrypolicy"
 version = "0.1.0"
 description = "Small, typed retry decorator with configurable backoff"
 readme = "README.md"
@@ -24,12 +24,12 @@ dependencies = []
 dev = ["ruff", "mypy", "pytest", "build", "twine"]
 
 [project.urls]
-Homepage = "https://github.com/JaviLianes8/reattempt"
-Issues = "https://github.com/JaviLianes8/reattempt/issues"
-Changelog = "https://github.com/JaviLianes8/reattempt/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/JaviLianes8/retrypolicy"
+Issues = "https://github.com/JaviLianes8/retrypolicy/issues"
+Changelog = "https://github.com/JaviLianes8/retrypolicy/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/reattempt"]
+packages = ["src/retrypolicy"]
 
 [tool.ruff]
 line-length = 100

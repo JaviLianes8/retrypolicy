@@ -1,4 +1,4 @@
-"""Exceptions raised by reattempt."""
+"""Exceptions raised by retrypolicy."""
 
 from __future__ import annotations
 

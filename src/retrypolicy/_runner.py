@@ -7,8 +7,8 @@ import time
 from collections.abc import Callable
 from typing import TypeVar
 
-from reattempt._errors import RetryError
-from reattempt._policy import Retry
+from retrypolicy._errors import RetryError
+from retrypolicy._policy import Retry
 
 T = TypeVar("T")
 Sleep = Callable[[float], None]

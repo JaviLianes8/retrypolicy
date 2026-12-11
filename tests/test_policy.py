@@ -1,6 +1,6 @@
 import pytest
 
-from reattempt import Retry
+from retrypolicy import Retry
 
 
 def test_waits_follow_the_backoff_curve() -> None:

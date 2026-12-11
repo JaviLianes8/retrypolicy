@@ -1,4 +1,4 @@
-# reattempt
+# retrypolicy
 
 A small retry decorator for flaky calls. One dataclass describes the policy, the
 decorator applies it, and that is the whole library. Fully typed, no dependencies.
@@ -6,13 +6,13 @@ decorator applies it, and that is the whole library. Fully typed, no dependencie
 ## Install
 
 ```
-pip install reattempt
+pip install retrypolicy
 ```
 
 ## Usage
 
 ```python
-from reattempt import Retry, retry
+from retrypolicy import Retry, retry
 
 @retry(Retry(attempts=5, delay=0.2, backoff=2.0))
 def fetch(url: str) -> bytes:
@@ -34,7 +34,7 @@ def ping() -> None:
 Prefer to drive the loop yourself? `call` does the same work without the decorator:
 
 ```python
-from reattempt import Retry, call
+from retrypolicy import Retry, call
 
 call(fetch, Retry(attempts=3), "https://example.com")
 ```
