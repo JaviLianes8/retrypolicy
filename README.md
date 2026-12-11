@@ -1,5 +1,7 @@
 # retrypolicy
 
+[![Lianes8 Certified](https://lianes8studio.com/certified/lianes8-certified-badge.svg)](https://lianes8studio.com/certified)
+
 Retry a flaky call under one small, typed, immutable policy. A frozen `RetryPolicy`
 says which errors are transient, how many calls are allowed, how long to wait between
 them and the total time budget; the `retry` decorator applies it to plain and
