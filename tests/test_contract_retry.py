@@ -159,10 +159,11 @@ def test_the_wrapper_keeps_name_doc_signature_and_wrapped() -> None:
 
 def test_default_policy_sleep_and_clock_are_real(monkeypatch: pytest.MonkeyPatch) -> None:
     slept: list[float] = []
-    monkeypatch.setattr(time, "sleep", slept.append)
     script = Script([OSError(), OSError(), OSError()])
+    wrapped = retry()(script)
+    monkeypatch.setattr(time, "sleep", slept.append)  # patched after decorating
     with pytest.raises(RetryError) as caught:
-        retry()(script)()
+        wrapped()
     assert (caught.value.attempts, slept) == (3, [0.1, 0.2])
 
 

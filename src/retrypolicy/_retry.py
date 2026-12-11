@@ -82,7 +82,7 @@ def retry(
                 cast("Callable[..., Any]", func), resolved, on_retry, sleep, clock, rng
             )
             return cast("Callable[P, T]", wrapped)
-        return _sync(func, resolved, on_retry, sleep or time.sleep, clock, rng)
+        return _sync(func, resolved, on_retry, sleep, clock, rng)
 
     return decorate
 
@@ -91,7 +91,7 @@ def _sync(
     func: Callable[P, T],
     policy: RetryPolicy,
     on_retry: Callable[[RetryEvent], object] | None,
-    sleep: Callable[[float], object],
+    sleep: Callable[[float], object] | None,
     clock: Callable[[], float],
     rng: random.Random | None,
 ) -> Callable[P, T]:
@@ -109,7 +109,9 @@ def _sync(
                     raise run.final from error
             if on_retry is not None:
                 _refuse_awaitable("on_retry", on_retry(event))
-            _refuse_awaitable("sleep", sleep(event.wait))
+            # time.sleep is looked up at each wait, so tools that patch it still work.
+            pause = time.sleep if sleep is None else sleep
+            _refuse_awaitable("sleep", pause(event.wait))
 
     return wrapper
 
