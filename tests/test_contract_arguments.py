@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from support import Script
 
-from retrypolicy import RetryPolicy, retry
+from retrypolicy import RetryEvent, RetryPolicy, retry
 
 
 def test_generator_functions_are_refused() -> None:
@@ -57,3 +57,25 @@ def test_a_sleep_that_returns_an_awaitable_is_refused_in_a_plain_function() -> N
     script = Script([OSError(), "ok"])
     with pytest.raises(TypeError, match="sleep returned an awaitable"):
         retry(sleep=asleep)(script)()
+
+
+def test_an_on_retry_that_returns_an_awaitable_is_refused_in_a_plain_function() -> None:
+    async def hook(_: RetryEvent) -> None:
+        return None
+
+    slept: list[float] = []
+    script = Script([OSError(), "ok"])
+    with pytest.raises(TypeError, match="on_retry returned an awaitable"):
+        retry(on_retry=hook, sleep=slept.append)(script)()
+    assert slept == []
+
+
+def test_an_error_inside_retry_if_propagates_with_the_failure_as_context() -> None:
+    def broken(_: Exception) -> bool:
+        raise LookupError("predicate")
+
+    failure = OSError("first")
+    script = Script([failure, "ok"])
+    with pytest.raises(LookupError) as caught:
+        retry(RetryPolicy(retry_if=broken), sleep=lambda _: None)(script)()
+    assert caught.value.__context__ is failure and script.calls == 1
